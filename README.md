@@ -8,4 +8,4 @@
 
 `index.html` をブラウザで開き、条件を入力して「計算する」を押すだけです。計算はすべてブラウザ内で完結し、入力した数値が外部に送信されることはありません。
 
-GitHub Pages では `https://meuse.github.io/enstars-event-simulator/` で公開されます。
+GitHub Pages では `https://meuse-hub.github.io/enstars-event-simulator/` で公開されています。

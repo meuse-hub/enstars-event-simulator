@@ -40,6 +40,8 @@
   td{ padding:3px 0; vertical-align:top; }
   td.k{ color:var(--muted); padding-right:10px; }
   td.v{ text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .req{ color:var(--accent); font-size:11px; font-weight:700; margin-left:4px; }
+  .help{ font-size:12px; color:var(--muted); margin-top:3px; }
   .note{ font-size:12.5px; color:var(--muted); }
   .note p{ margin:0 0 8px; }
   .hidden{ display:none !important; }
@@ -69,37 +71,49 @@
         </select>
       </div>
       <div class="field" id="targetField">
-        <label>目標pt</label>
-        <input id="targetPt" type="number" inputmode="numeric" placeholder="3500000">
+        <label>目標pt<span class="req">必須</span></label>
+        <input id="targetPt" type="number" inputmode="numeric" value="3500000">
       </div>
       <div class="field">
-        <label>現在のpt</label>
-        <input id="currentPt" type="number" inputmode="numeric" placeholder="0">
+        <label>現在のpt<span class="req">必須</span></label>
+        <input id="currentPt" type="number" inputmode="numeric" value="0">
       </div>
       <div class="field">
-        <label>現在の楽曲チケット（枚）</label>
-        <input id="ticketsNow" type="number" inputmode="numeric" placeholder="0">
+        <label>現在の楽曲チケット（枚）<span class="req">必須</span></label>
+        <input id="ticketsNow" type="number" inputmode="numeric" value="0">
       </div>
       <div class="field">
-        <label>残り日数</label>
-        <input id="remainDays" type="number" inputmode="numeric" placeholder="1">
+        <label>残り日数<span class="req">必須</span></label>
+        <select id="remainDays">
+          <option value="1">1日</option>
+          <option value="2">2日</option>
+          <option value="3">3日</option>
+          <option value="4">4日</option>
+          <option value="5">5日</option>
+          <option value="6">6日</option>
+          <option value="7">7日</option>
+          <option value="8" selected>8日</option>
+          <option value="9">9日</option>
+          <option value="10">10日</option>
+        </select>
+        <div class="help">イベント初日なら8日（9日間開催の場合）</div>
       </div>
       <div class="field">
         <label>チケット配布（1日あたり枚数）</label>
-        <input id="distPerDay" type="number" inputmode="numeric" placeholder="50">
+        <input id="distPerDay" type="number" inputmode="numeric" value="50">
       </div>
       <div class="field">
-        <label>イベント楽曲 100枚あたりpt（実測）</label>
-        <input id="evSong100" type="number" inputmode="numeric" placeholder="15196">
+        <label>イベント楽曲 100枚あたりpt（実測）<span class="req">必須</span></label>
+        <input id="evSong100" type="number" inputmode="numeric" value="15000">
       </div>
     </div>
 
     <div id="normalInputs">
-      <label style="margin-top:12px;">通常ライブ 1回あたりpt（実測・分かるBPだけ）</label>
+      <label style="margin-top:12px;">通常ライブ 1回あたりpt（実測・分かるBPだけ）<span class="req">1つ以上必須</span></label>
       <div class="row4">
         <input id="measBP1" type="number" inputmode="numeric" placeholder="BP1">
         <input id="measBP3" type="number" inputmode="numeric" placeholder="BP3">
-        <input id="measBP6" type="number" inputmode="numeric" placeholder="BP6">
+        <input id="measBP6" type="number" inputmode="numeric" value="21500" placeholder="BP6">
         <input id="measBP10" type="number" inputmode="numeric" placeholder="BP10">
       </div>
     </div>
@@ -107,44 +121,96 @@
     <div id="tourInputs" class="hidden">
       <div class="grid" style="margin-top:12px;">
         <div class="field">
-          <label>1〜3曲目のBP</label>
-          <input id="bp123" type="number" inputmode="numeric" placeholder="3">
+          <label>BP</label>
+          <select id="tourBp">
+            <option value="3" selected>BP3</option>
+            <option value="6">BP6</option>
+            <option value="10">BP10</option>
+          </select>
         </div>
         <div class="field">
-          <label>4曲目のBP</label>
-          <input id="bp4" type="number" inputmode="numeric" placeholder="6">
+          <label>4曲目だけ変える場合のBP</label>
+          <select id="bp4sel">
+            <option value="" selected>変えない</option>
+            <option value="3">BP3</option>
+            <option value="6">BP6</option>
+            <option value="10">BP10</option>
+          </select>
         </div>
         <div class="field">
           <label>1セットのpt（実測）</label>
           <input id="setPt" type="number" inputmode="numeric" placeholder="">
         </div>
         <div class="field">
-          <label>クリア済みDay</label>
-          <input id="clearedDay" type="number" inputmode="numeric" placeholder="0">
+          <label>クリア日数</label>
+          <select id="clearedDay">
+            <option value="0" selected>Day0（クリアなし）</option>
+            <option value="1">Day1</option>
+            <option value="2">Day2</option>
+            <option value="3">Day3</option>
+            <option value="4">Day4</option>
+            <option value="5">Day5</option>
+            <option value="6">Day6</option>
+            <option value="7">Day7</option>
+            <option value="8">Day8</option>
+            <option value="9">Day9</option>
+            <option value="10">Day10</option>
+            <option value="11">Day11</option>
+            <option value="12">Day12</option>
+            <option value="13">Day13</option>
+            <option value="14">Day14</option>
+            <option value="15">Day15</option>
+            <option value="16">Day16</option>
+            <option value="17">Day17</option>
+            <option value="18">Day18</option>
+            <option value="19">Day19</option>
+            <option value="20">Day20</option>
+            <option value="21">Day21</option>
+            <option value="22">Day22</option>
+            <option value="23">Day23</option>
+            <option value="24">Day24</option>
+            <option value="25">Day25</option>
+            <option value="26">Day26</option>
+            <option value="27">Day27</option>
+            <option value="28">Day28</option>
+            <option value="29">Day29</option>
+            <option value="30">Day30</option>
+          </select>
         </div>
       </div>
     </div>
 
     <div class="grid" style="margin-top:12px;">
       <div class="field">
-        <label>お仕事で見込めるpt（合計）</label>
-        <input id="workPt" type="number" inputmode="numeric" placeholder="0">
+        <label>お仕事 1回あたりpt</label>
+        <select id="workPer">
+          <option value="250" selected>250</option>
+          <option value="275">275（ボーナス）</option>
+          <option value="0">使わない</option>
+        </select>
+        <div class="help">回数はプレイ可能時間から自動で見積もります</div>
       </div>
       <div class="field">
-        <label>ソロライブで見込めるpt（合計）</label>
-        <input id="soloPt" type="number" inputmode="numeric" placeholder="0">
+        <label>ソロライブ</label>
+        <div class="help" style="margin-top:8px;">6,000pt × 残り日数で自動計算</div>
       </div>
       <div class="field">
         <label>現在のBP</label>
-        <input id="bpNow" type="number" inputmode="numeric" placeholder="0">
+        <input id="bpNow" type="number" inputmode="numeric" value="0">
       </div>
       <div class="field">
         <label>1日のプレイ可能時間（時間）</label>
-        <input id="playHours" type="number" inputmode="decimal" placeholder="12">
+        <input id="playHours" type="number" inputmode="decimal" value="12">
       </div>
       <div class="field">
-        <label>回復アイテムで補えるBP</label>
-        <input id="recoveryBp" type="number" inputmode="numeric" placeholder="0">
+        <label>メガホン（個数）</label>
+        <input id="megaCount" type="number" inputmode="numeric" value="0">
+        <div class="help">1個＝BP10換算</div>
+      </div>
+      <div class="field">
+        <label>ホイッスル（個数）</label>
+        <input id="whistleCount" type="number" inputmode="numeric" value="0">
+        <div class="help">1個＝BP1換算</div>
       </div>
     </div>
 
@@ -163,7 +229,7 @@
     <h2 style="color:var(--ink);">注書き</h2>
     <p>楽曲チケットは、通常ライブで消費したBP×10枚が手に入ります。イベント楽曲では100枚単位で使える分だけを消費として数え、余りは「余るチケット」として表示します。</p>
     <p>実測ptが入っているBPはその値を優先します。空いているBPは、入っている実測からの比例で推定し、その場合は「推定」と表示します。</p>
-    <p>お仕事の見込みptの目安：お仕事チケットは45分に1枚回復（上限8枚）、1回あたりのptは累計50万pt未満で250pt・以上で375pt（イベントにより変動）。ソロライブは1日1回6,000ptが目安です。</p>
+    <p>お仕事は1回あたり250pt（ボーナス時275pt）から選び、回数はお仕事チケットが45分に1枚回復する前提で、残り日数×1日のプレイ可能時間から自動で見積もります。ソロライブは1日1回6,000pt固定で、残り日数分を自動で加算します。</p>
     <p>BPの自然回復は30分に1BPとして、残り日数×1日のプレイ可能時間から見積もります。上限で溢れる分は考慮しきれないため、ダイヤ数は目安です。不足BPは 自然回復 → 回復アイテム → ダイヤ（不足BP×2個）の順で補う前提です。</p>
     <p>ツアー完走は30Day×4曲が基本ですが、途中で星が足りずセットをやり直す場合があるため、最大で+2セット（合計32セット目安）も併記します。</p>
   </div>
@@ -201,8 +267,8 @@ $("presetBtn").addEventListener("click", () => {
   $("ticketsNow").value = 1993; $("remainDays").value = 1; $("distPerDay").value = 50;
   $("evSong100").value = 15196;
   $("measBP1").value = ""; $("measBP3").value = ""; $("measBP6").value = 21500; $("measBP10").value = "";
-  $("workPt").value = 0; $("soloPt").value = 0;
-  $("bpNow").value = 0; $("playHours").value = 12; $("recoveryBp").value = 0;
+  $("workPer").value = "0";
+  $("bpNow").value = 0; $("playHours").value = 12; $("megaCount").value = 0; $("whistleCount").value = 0;
   syncType();
 });
 
@@ -261,16 +327,24 @@ function calculate(){
 
   const E = ev100 / 100;
   const D = num0("distPerDay") * remainDays;
-  const W = num0("workPt"), S = num0("soloPt");
-  const supply = bpSupply(remainDays, num0("playHours"), num0("bpNow"), num0("recoveryBp"));
+  // お仕事：45分に1枚回復として、プレイ可能時間から回数を見積もる。ソロライブは6,000pt固定×残り日数
+  const workCount = Math.floor(num0("playHours") * 60 / 45) * remainDays;
+  const W = num0("workPer") * workCount, S = 6000 * remainDays;
+  const recoveryBp = num0("megaCount") * 10 + num0("whistleCount") * 1;
+  const supply = bpSupply(remainDays, num0("playHours"), num0("bpNow"), recoveryBp);
   const head = complete ? "" :
     `<div class="card"><div class="headline">目標まで</div>
      <div class="big">あと ${fmt(target - current)} pt（残り ${(((target - current) / target) * 100).toFixed(1)}%）</div>
-     <div class="note">達成率 ${((current / target) * 100).toFixed(1)}% ／ 配布チケット見込み ${fmt(D)} 枚 ／ 自然回復BP見込み ${fmt(supply.natural)} BP</div></div>`;
+     <div class="note">達成率 ${((current / target) * 100).toFixed(1)}% ／ 配布チケット見込み ${fmt(D)} 枚 ／ 自然回復BP見込み ${fmt(supply.natural)} BP ／ お仕事見込み ${fmt(W)} pt ／ ソロライブ ${fmt(S)} pt</div></div>`;
 
+  const tourBpSet = () => {
+    const base = num0("tourBp");
+    const b4 = $("bp4sel").value === "" ? base : Number($("bp4sel").value);
+    return base * 3 + b4;
+  };
   if(complete){
     const cleared = Math.min(30, Math.max(0, num0("clearedDay")));
-    const bpSet = num0("bp123") * 3 + num0("bp4");
+    const bpSet = tourBpSet();
     const baseSets = 30 - cleared, maxSets = Math.min(32, baseSets + 2 + cleared) - cleared;
     const needBase = baseSets * bpSet, needMax = maxSets * bpSet;
     const dia = nb => Math.max(0, nb - supply.total) * 2;
@@ -290,7 +364,7 @@ function calculate(){
   // 単位（通常=1ライブ、ツアー=1セット）ごとの条件をそろえる
   let units;
   if(tour){
-    const bpSet = num0("bp123") * 3 + num0("bp4");
+    const bpSet = tourBpSet();
     let setPt = num("setPt"), est = false;
     if(setPt === null){
       const meas = { 1: num("measBP1"), 3: num("measBP3"), 6: num("measBP6"), 10: num("measBP10") };
