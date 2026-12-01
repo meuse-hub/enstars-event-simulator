@@ -128,7 +128,7 @@
       </div>
       <div class="field">
         <label>イベント楽曲 100枚あたりpt（実測が分かれば）</label>
-        <input id="evSong100" type="number" inputmode="numeric" value="15000">
+        <input id="evSong100" type="number" inputmode="numeric" placeholder="自動計算">
         <div class="help">空にするとスコアと特効から自動計算します</div>
       </div>
     </div>
@@ -333,7 +333,7 @@ function calculate(){
   const area = $("resultArea");
   const tour = $("evType").value === "tour";
   const complete = tour && $("goalMode").value === "complete";
-  const current = num("currentPt"), tickets = num("ticketsNow");
+  const current = num("currentPt"), tickets = Math.floor(num("ticketsNow") || 0);
   const remainDays = num("remainDays");
   const score = num("score"), bonusPct = num("bonusPct");
   const target = num("targetPt");
@@ -345,20 +345,27 @@ function calculate(){
   if(!complete && bonusPct === null) errs.push("特効ボーナス");
   if(!complete && target === null) errs.push("目標pt");
   if(errs.length){ area.innerHTML = `<div class="card"><span class="err">入力が足りません：${errs.join("、")}</span></div>`; return; }
+  const negFields = [["targetPt","目標pt"],["currentPt","現在のpt"],["ticketsNow","現在の楽曲チケット"],["distPerDay","チケット配布数"],["score","スコア"],["bonusPct","特効ボーナス"],["evSong100","イベント楽曲pt"],["bpNow","現在のBP"],["playHours","プレイ可能時間"],["megaCount","メガホン"],["whistleCount","ホイッスル"]];
+  const negs = negFields.filter(([id]) => { const v = num(id); return v !== null && v < 0; }).map(([, label]) => label);
+  if(negs.length){ area.innerHTML = `<div class="card"><span class="err">マイナスの値は使えません：${negs.join("、")}</span></div>`; return; }
 
   const bonusRate = (bonusPct || 0) / 100;
   // イベント楽曲100枚あたりpt：実測が入っていればそれを優先、空なら（10,000 ＋ スコア×0.0002）×（1＋特効）で自動計算
   const ev100 = num("evSong100");
   const E = ev100 !== null ? ev100 / 100 : (10000 + (score || 0) * 0.0002) * (1 + bonusRate) / 100;
-  const D = num0("distPerDay") * remainDays;
-  // お仕事：45分に1枚回復として、プレイ可能時間から回数を見積もる。ソロライブは6,000pt固定×残り日数
-  const workCount = Math.floor(num0("playHours") * 60 / 45) * remainDays;
+  const D = Math.floor(num0("distPerDay")) * remainDays;
+  // お仕事：45分に1枚回復として、期間合計のプレイ可能時間から回数を見積もる。ソロライブは6,000pt固定×残り日数
+  const workCount = Math.floor(num0("playHours") * 60 * remainDays / 45);
   const W = num0("workPer") * workCount, S = 6000 * remainDays;
-  const recoveryBp = num0("megaCount") * 10 + num0("whistleCount") * 1;
-  const supply = bpSupply(remainDays, num0("playHours"), num0("bpNow"), recoveryBp);
+  const recoveryBp = Math.floor(num0("megaCount")) * 10 + Math.floor(num0("whistleCount")) * 1;
+  const supply = bpSupply(remainDays, num0("playHours"), Math.floor(num0("bpNow")), recoveryBp);
   const goalLabel = !tour && $("goalType").value !== "custom"
     ? `（${$("goalType").value === "22000000" ? "完凸" : "1枚取り"}）` : "";
-  const head = complete ? "" :
+  const achieved = !complete && current >= target;
+  const head = complete ? "" : achieved ?
+    `<div class="card verdict-ok"><div class="headline">目標${goalLabel}</div>
+     <div class="big">達成済み！</div>
+     <div class="note">配布チケット見込み ${fmt(D)} 枚 ／ 自然回復BP見込み ${fmt(supply.natural)} BP ／ お仕事見込み ${fmt(W)} pt ／ ソロライブ ${fmt(S)} pt</div></div>` :
     `<div class="card"><div class="headline">目標${goalLabel}まで</div>
      <div class="big">あと ${fmt(target - current)} pt（残り ${(((target - current) / target) * 100).toFixed(1)}%）</div>
      <div class="note">達成率 ${((current / target) * 100).toFixed(1)}% ／ 配布チケット見込み ${fmt(D)} 枚 ／ 自然回復BP見込み ${fmt(supply.natural)} BP ／ お仕事見込み ${fmt(W)} pt ／ ソロライブ ${fmt(S)} pt</div></div>`;
@@ -385,6 +392,8 @@ function calculate(){
     const availMin = num0("playHours") * remainDays * 60;
     const reqMin = baseSets * 4 * 3.5;
     const fits = reqMin <= availMin;
+    const reqMinMax = maxSets * 4 * 3.5;
+    const fitsMax = reqMinMax <= availMin;
     area.innerHTML = head + `<div class="card"><h2>ツアー完走プラン</h2>
       <table>
         <tr><td class="k">必要ダイヤ数（通常／最大）</td><td class="v dia">💎 ${fmt(dia(needBase))} ／ ${fmt(dia(needMax))} 個</td></tr>
@@ -392,7 +401,7 @@ function calculate(){
         <tr><td class="k">残りセット（やり直し込み最大）</td><td class="v strong">${maxSets} セット</td></tr>
         <tr><td class="k">総プレイ時間（最大・1曲3.5分）</td><td class="v strong">${timeText(maxSets * 4 * 3.5)}</td></tr>
         <tr><td class="k">1日あたり</td><td class="v strong">約 ${(baseSets / remainDays).toFixed(1)} セット（やり直し込み最大 約 ${(maxSets / remainDays).toFixed(1)} セット）</td></tr>
-        <tr><td class="k">判定</td><td class="v ${fits ? "ok" : "ng"}">${fits ? "行ける（時間内に収まる）" : `今の条件では届かない（あと ${timeText(reqMin - availMin)} 足りない）`}</td></tr>
+        <tr><td class="k">判定</td><td class="v">通常：<span class="${fits ? "ok" : "ng"}">${fits ? "行ける" : "届かない"}</span> ／ 最大：<span class="${fitsMax ? "ok" : "ng"}">${fitsMax ? "行ける" : "届かない"}</span></td></tr>
         <tr><td class="k">必要BP（通常／最大）</td><td class="v">${fmt(needBase)} ／ ${fmt(needMax)} BP</td></tr>
         <tr><td class="k">完走時の最終予測pt</td><td class="v">${fmt(finalPt)} pt</td></tr>
       </table>
