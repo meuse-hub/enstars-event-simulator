@@ -59,7 +59,7 @@
 <body>
 <div class="wrap">
   <h1>あんスタ イベント周回シミュレーター</h1>
-  <div class="sub">通常ライブと楽曲チケットを連動して計算する、一度きりの計算用ページです。</div>
+  <div class="sub">通常ライブと楽曲チケットを連動して計算する、計算用ページです。</div>
 
   <div class="card">
     <h2>条件の入力</h2>
@@ -379,7 +379,7 @@ function calculate(){
     const cleared = Math.min(30, Math.max(0, num0("clearedDay")));
     const bpSet = tourBpSet();
     const baseSets = 30 - cleared;
-    const maxSets = Math.max(0, Math.min(baseSets + 2, 32 - cleared));
+    const maxSets = Math.max(0, Math.min(baseSets + 10, 40 - cleared));
     const needBase = baseSets * bpSet, needMax = maxSets * bpSet;
     const dia = nb => Math.max(0, nb - supply.total) * 2;
     // セットpt（自動計算・FEVER分は含まない目安）
