@@ -45,6 +45,12 @@
   .note{ font-size:12.5px; color:var(--muted); }
   .dia{ font-weight:800; font-size:17px; }
   .strong{ font-weight:700; }
+  .verdict-ok{ border:2px solid #38b6e3; background:rgba(56,182,227,.10); }
+  .verdict-ok .headline{ color:#1f9bd8; font-weight:800; font-size:17px; }
+  .verdict-ng{ border:2px solid #e5484d; background:rgba(229,72,77,.10); }
+  .verdict-ng .headline{ color:#e5484d; font-weight:800; font-size:17px; }
+  .ok{ color:#1f9bd8; font-weight:700; }
+  .ng{ color:#e5484d; font-weight:700; }
   .note p{ margin:0 0 8px; }
   .hidden{ display:none !important; }
   .err{ color:#c92a2a; font-size:14px; }
@@ -306,7 +312,7 @@ function planRow(label, r){
     <tr><td class="k">残り必要回数</td><td class="v strong">あと ${fmt(r.n)} 回</td></tr>
     <tr><td class="k">総プレイ時間（1曲3.5分）</td><td class="v strong">${r.timeText}</td></tr>
     ${r.perDay ? `<tr><td class="k">1日あたり</td><td class="v strong">${r.perDay}</td></tr>` : ""}
-    ${r.fits !== undefined ? `<tr><td class="k">判定</td><td class="v">${r.fits ? "時間内に収まる" : "時間オーバー"}</td></tr>` : ""}
+    ${r.fits !== undefined ? `<tr><td class="k">判定</td><td class="v ${r.fits ? "ok" : "ng"}">${r.fits ? "時間内に収まる" : "時間オーバー"}</td></tr>` : ""}
     <tr><td class="k">通常ライブpt</td><td class="v">${fmt(r.liveTotal)} pt</td></tr>
     <tr><td class="k">増えるチケット</td><td class="v">${fmt(r.gainTickets)} 枚</td></tr>
     <tr><td class="k">イベント楽曲pt（${fmt(r.usable)}枚使用）</td><td class="v">${fmt(r.evPt)} pt</td></tr>
@@ -386,7 +392,7 @@ function calculate(){
         <tr><td class="k">残りセット（やり直し込み最大）</td><td class="v strong">${maxSets} セット</td></tr>
         <tr><td class="k">総プレイ時間（最大・1曲3.5分）</td><td class="v strong">${timeText(maxSets * 4 * 3.5)}</td></tr>
         <tr><td class="k">1日あたり</td><td class="v strong">約 ${(baseSets / remainDays).toFixed(1)} セット（やり直し込み最大 約 ${(maxSets / remainDays).toFixed(1)} セット）</td></tr>
-        <tr><td class="k">判定</td><td class="v">${fits ? "行ける（時間内に収まる）" : `今の条件では届かない（あと ${timeText(reqMin - availMin)} 足りない）`}</td></tr>
+        <tr><td class="k">判定</td><td class="v ${fits ? "ok" : "ng"}">${fits ? "行ける（時間内に収まる）" : `今の条件では届かない（あと ${timeText(reqMin - availMin)} 足りない）`}</td></tr>
         <tr><td class="k">必要BP（通常／最大）</td><td class="v">${fmt(needBase)} ／ ${fmt(needMax)} BP</td></tr>
         <tr><td class="k">完走時の最終予測pt</td><td class="v">${fmt(finalPt)} pt</td></tr>
       </table>
@@ -446,10 +452,10 @@ function calculate(){
   let verdict;
   if(fitting.length){
     const cheapest = fitting.reduce((a, b) => a.diamonds <= b.diamonds ? a : b);
-    verdict = `<div class="card"><div class="headline">判定：行ける</div><div class="note">${cheapest.label} プランなら、使える時間（${timeText(availMin)}）内に収まります</div></div>`;
+    verdict = `<div class="card verdict-ok"><div class="headline">判定：行ける</div><div class="note">${cheapest.label} プランなら、使える時間（${timeText(availMin)}）内に収まります</div></div>`;
   } else {
     const minReq = Math.min(...results.map(r => r.reqMin));
-    verdict = `<div class="card"><div class="headline">判定：今の条件では届かない</div><div class="note">一番速いプランでも あと ${timeText(minReq - availMin)} のプレイ時間が足りません（使える時間 ${timeText(availMin)}）</div></div>`;
+    verdict = `<div class="card verdict-ng"><div class="headline">判定：今の条件では届かない</div><div class="note">一番速いプランでも あと ${timeText(minReq - availMin)} のプレイ時間が足りません（使える時間 ${timeText(availMin)}）</div></div>`;
   }
   area.innerHTML = head + verdict + `<div class="card"><h2>周回プラン</h2>${results.map(r => planRow(r.label, r)).join("")}</div>`;
 }
