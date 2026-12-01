@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>あんスタ イベント周回シミュレーター</title>
+<style>
+  :root{
+    --bg:#f6f4ef; --card:#ffffff; --ink:#2b2620; --muted:#7a7264;
+    --line:#e5ded0; --accent:#e8590c; --accent-ink:#ffffff;
+    --good:#1e7d46; --warn:#b8860b;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#171512; --card:#221f1b; --ink:#f0ead9; --muted:#a89e8a; --line:#3a352c; --accent:#ff8a3d; --accent-ink:#241a10; --good:#5fce8f; --warn:#e3b93e; }
+  }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:var(--bg); color:var(--ink); font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,sans-serif; font-size:16px; line-height:1.55; }
+  .wrap{ max-width:640px; margin:0 auto; padding:16px 14px 48px; }
+  h1{ font-size:21px; margin:6px 0 2px; }
+  .sub{ color:var(--muted); font-size:13px; margin-bottom:14px; }
+  .card{ background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:14px; }
+  .card h2{ font-size:15px; margin:0 0 10px; }
+  .grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px 12px; }
+  .field{ min-width:0; }
+  .field.full{ grid-column:1 / -1; }
+  label{ display:block; font-size:12.5px; color:var(--muted); margin-bottom:3px; }
+  input, select{ width:100%; min-width:0; padding:9px 10px; font-size:16px; color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:9px; }
+  .row3{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
+  .row4{ display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:8px; }
+  button.calc{ width:100%; padding:14px; font-size:17px; font-weight:700; color:var(--accent-ink); background:var(--accent); border:none; border-radius:12px; cursor:pointer; }
+  button.ghost{ padding:8px 12px; font-size:13px; color:var(--ink); background:transparent; border:1px solid var(--line); border-radius:9px; cursor:pointer; }
+  .stale{ display:none; margin-top:10px; font-size:13px; color:var(--warn); }
+  .headline{ font-size:15px; color:var(--muted); }
+  .big{ font-size:26px; font-weight:800; margin:2px 0; }
+  .plan{ border:1px solid var(--line); border-radius:12px; padding:12px; margin-top:10px; }
+  .plan.best{ border-color:var(--accent); }
+  .plan h3{ margin:0 0 6px; font-size:16px; display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+  .plan h3 .tag{ font-size:11px; color:var(--accent); font-weight:700; white-space:nowrap; }
+  table{ width:100%; border-collapse:collapse; font-size:14px; }
+  td{ padding:3px 0; vertical-align:top; }
+  td.k{ color:var(--muted); padding-right:10px; }
+  td.v{ text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .note{ font-size:12.5px; color:var(--muted); }
+  .note p{ margin:0 0 8px; }
+  .hidden{ display:none !important; }
+  .err{ color:#c92a2a; font-size:14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>あんスタ イベント周回シミュレーター</h1>
+  <div class="sub">通常ライブと楽曲チケットを連動して計算する、一度きりの計算用ページです。</div>
+
+  <div class="card">
+    <h2>条件の入力</h2>
+    <div class="grid">
+      <div class="field">
+        <label>イベントタイプ</label>
+        <select id="evType">
+          <option value="normal">新曲・シャッフル</option>
+          <option value="tour">ツアー</option>
+        </select>
+      </div>
+      <div class="field" id="goalModeField">
+        <label>目標（ツアー）</label>
+        <select id="goalMode">
+          <option value="pts">pt目標</option>
+          <option value="complete">ツアー完走（30Day）</option>
+        </select>
+      </div>
+      <div class="field" id="targetField">
+        <label>目標pt</label>
+        <input id="targetPt" type="number" inputmode="numeric" placeholder="3500000">
+      </div>
+      <div class="field">
+        <label>現在のpt</label>
+        <input id="currentPt" type="number" inputmode="numeric" placeholder="0">
+      </div>
+      <div class="field">
+        <label>現在の楽曲チケット（枚）</label>
+        <input id="ticketsNow" type="number" inputmode="numeric" placeholder="0">
+      </div>
+      <div class="field">
+        <label>残り日数</label>
+        <input id="remainDays" type="number" inputmode="numeric" placeholder="1">
+      </div>
+      <div class="field">
+        <label>チケット配布（1日あたり枚数）</label>
+        <input id="distPerDay" type="number" inputmode="numeric" placeholder="50">
+      </div>
+      <div class="field">
+        <label>イベント楽曲 100枚あたりpt（実測）</label>
+        <input id="evSong100" type="number" inputmode="numeric" placeholder="15196">
+      </div>
+    </div>
+
+    <div id="normalInputs">
+      <label style="margin-top:12px;">通常ライブ 1回あたりpt（実測・分かるBPだけ）</label>
+      <div class="row4">
+        <input id="measBP1" type="number" inputmode="numeric" placeholder="BP1">
+        <input id="measBP3" type="number" inputmode="numeric" placeholder="BP3">
+        <input id="measBP6" type="number" inputmode="numeric" placeholder="BP6">
+        <input id="measBP10" type="number" inputmode="numeric" placeholder="BP10">
+      </div>
+    </div>
+
+    <div id="tourInputs" class="hidden">
+      <div class="grid" style="margin-top:12px;">
+        <div class="field">
+          <label>1〜3曲目のBP</label>
+          <input id="bp123" type="number" inputmode="numeric" placeholder="3">
+        </div>
+        <div class="field">
+          <label>4曲目のBP</label>
+          <input id="bp4" type="number" inputmode="numeric" placeholder="6">
+        </div>
+        <div class="field">
+          <label>1セットのpt（実測）</label>
+          <input id="setPt" type="number" inputmode="numeric" placeholder="">
+        </div>
+        <div class="field">
+          <label>クリア済みDay</label>
+          <input id="clearedDay" type="number" inputmode="numeric" placeholder="0">
+        </div>
+      </div>
+    </div>
+
+    <div class="grid" style="margin-top:12px;">
+      <div class="field">
+        <label>お仕事で見込めるpt（合計）</label>
+        <input id="workPt" type="number" inputmode="numeric" placeholder="0">
+      </div>
+      <div class="field">
+        <label>ソロライブで見込めるpt（合計）</label>
+        <input id="soloPt" type="number" inputmode="numeric" placeholder="0">
+      </div>
+      <div class="field">
+        <label>現在のBP</label>
+        <input id="bpNow" type="number" inputmode="numeric" placeholder="0">
+      </div>
+      <div class="field">
+        <label>1日のプレイ可能時間（時間）</label>
+        <input id="playHours" type="number" inputmode="decimal" placeholder="12">
+      </div>
+      <div class="field">
+        <label>回復アイテムで補えるBP</label>
+        <input id="recoveryBp" type="number" inputmode="numeric" placeholder="0">
+      </div>
+    </div>
+
+    <div style="margin-top:14px; display:flex; gap:8px; align-items:center;">
+      <button class="ghost" id="presetBtn" type="button">検証例を読み込む</button>
+      <span class="note">2026-11-22の条件（BP6で3回・334,312ptになる例）</span>
+    </div>
+  </div>
+
+  <button class="calc" id="calcBtn" type="button">計算する</button>
+  <div class="stale" id="staleMsg">入力が変わっています。「計算する」を押し直してください。</div>
+
+  <div id="resultArea" style="margin-top:16px;"></div>
+
+  <div class="card note">
+    <h2 style="color:var(--ink);">注書き</h2>
+    <p>楽曲チケットは、通常ライブで消費したBP×10枚が手に入ります。イベント楽曲では100枚単位で使える分だけを消費として数え、余りは「余るチケット」として表示します。</p>
+    <p>実測ptが入っているBPはその値を優先します。空いているBPは、入っている実測からの比例で推定し、その場合は「推定」と表示します。</p>
+    <p>お仕事の見込みptの目安：お仕事チケットは45分に1枚回復（上限8枚）、1回あたりのptは累計50万pt未満で250pt・以上で375pt（イベントにより変動）。ソロライブは1日1回6,000ptが目安です。</p>
+    <p>BPの自然回復は30分に1BPとして、残り日数×1日のプレイ可能時間から見積もります。上限で溢れる分は考慮しきれないため、ダイヤ数は目安です。不足BPは 自然回復 → 回復アイテム → ダイヤ（不足BP×2個）の順で補う前提です。</p>
+    <p>ツアー完走は30Day×4曲が基本ですが、途中で星が足りずセットをやり直す場合があるため、最大で+2セット（合計32セット目安）も併記します。</p>
+  </div>
+
+  <div class="card note">
+    <h2 style="color:var(--ink);">計算の仕組み</h2>
+    <p>通常ライブを n 回行うと、ポイントと楽曲チケットが同時に増えます。予測pt ＝ 現在pt ＋ n×（1回のpt） ＋（現在のチケット ＋ 配布分 ＋ n×消費BP×10）×（チケット1枚あたりpt）＋ お仕事 ＋ ソロライブ。この値が目標以上になる最小の n をプランごとに求めています。ツアーは「1回」を「1セット（4曲）」に読み替えて同じ計算をします。</p>
+  </div>
+</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const num = id => { const v = parseFloat($(id).value); return isNaN(v) ? null : v; };
+const num0 = id => { const v = num(id); return v === null ? 0 : v; };
+const fmt = n => Math.round(n).toLocaleString("ja-JP");
+
+function syncType(){
+  const tour = $("evType").value === "tour";
+  $("tourInputs").classList.toggle("hidden", !tour);
+  $("normalInputs").classList.toggle("hidden", tour);
+  $("goalModeField").style.visibility = tour ? "visible" : "hidden";
+  const complete = tour && $("goalMode").value === "complete";
+  $("targetField").style.display = complete ? "none" : "";
+  markStale();
+}
+function markStale(){ if($("resultArea").innerHTML) $("staleMsg").style.display = "block"; }
+document.querySelectorAll("input,select").forEach(el => el.addEventListener("input", markStale));
+$("evType").addEventListener("change", syncType);
+$("goalMode").addEventListener("change", syncType);
+
+$("presetBtn").addEventListener("click", () => {
+  $("evType").value = "normal";
+  $("targetPt").value = 3500000; $("currentPt").value = 3110000;
+  $("ticketsNow").value = 1993; $("remainDays").value = 1; $("distPerDay").value = 50;
+  $("evSong100").value = 15196;
+  $("measBP1").value = ""; $("measBP3").value = ""; $("measBP6").value = 21500; $("measBP10").value = "";
+  $("workPt").value = 0; $("soloPt").value = 0;
+  $("bpNow").value = 0; $("playHours").value = 12; $("recoveryBp").value = 0;
+  syncType();
+});
+
+// 1回あたりpt：実測があればそれ、なければ入っている実測からの比例推定
+function livePt(bp, meas){
+  if(meas[bp]) return { pt: meas[bp], est: false };
+  const keys = Object.keys(meas).filter(k => meas[k]);
+  if(!keys.length) return null;
+  const k = Number(keys[0]);
+  return { pt: meas[k] / k * bp, est: true };
+}
+
+function bpSupply(remainDays, playHours, bpNow, recoveryBp){
+  const natural = remainDays * playHours * 2; // 30分に1BP
+  return { natural, total: bpNow + natural + recoveryBp };
+}
+
+function planRow(label, r){
+  const tag = r.best ? '<span class="tag">おすすめ</span>' : "";
+  const est = r.est ? ' <span class="note">（1回ptは推定）</span>' : "";
+  return `<div class="plan${r.best ? " best" : ""}"><h3>${label}${tag}</h3>
+  <table>
+    <tr><td class="k">あと</td><td class="v">${fmt(r.n)} 回</td></tr>
+    <tr><td class="k">通常ライブpt</td><td class="v">${fmt(r.liveTotal)} pt</td></tr>
+    <tr><td class="k">増えるチケット</td><td class="v">${fmt(r.gainTickets)} 枚</td></tr>
+    <tr><td class="k">イベント楽曲pt（${fmt(r.usable)}枚使用）</td><td class="v">${fmt(r.evPt)} pt</td></tr>
+    <tr><td class="k">余るチケット</td><td class="v">${fmt(r.leftover)} 枚</td></tr>
+    <tr><td class="k">到達pt</td><td class="v">${fmt(r.total)} pt</td></tr>
+    <tr><td class="k">余裕</td><td class="v">${fmt(r.margin)} pt</td></tr>
+    <tr><td class="k">必要BP</td><td class="v">${fmt(r.needBp)} BP</td></tr>
+    <tr><td class="k">ダイヤ</td><td class="v">${fmt(r.diamonds)} 個</td></tr>
+    <tr><td class="k">総プレイ時間（1曲3.5分）</td><td class="v">${r.timeText}</td></tr>
+  </table>${est}</div>`;
+}
+
+function timeText(min){
+  const h = Math.floor(min / 60), m = Math.round(min % 60);
+  return h > 0 ? `${h}時間${m}分` : `${m}分`;
+}
+
+function calculate(){
+  $("staleMsg").style.display = "none";
+  const area = $("resultArea");
+  const tour = $("evType").value === "tour";
+  const complete = tour && $("goalMode").value === "complete";
+  const current = num("currentPt"), tickets = num("ticketsNow");
+  const remainDays = num("remainDays"), ev100 = num("evSong100");
+  const target = num("targetPt");
+  const errs = [];
+  if(current === null) errs.push("現在のpt");
+  if(tickets === null) errs.push("現在の楽曲チケット");
+  if(remainDays === null) errs.push("残り日数");
+  if(ev100 === null) errs.push("イベント楽曲 100枚あたりpt");
+  if(!complete && target === null) errs.push("目標pt");
+  if(errs.length){ area.innerHTML = `<div class="card"><span class="err">入力が足りません：${errs.join("、")}</span></div>`; return; }
+
+  const E = ev100 / 100;
+  const D = num0("distPerDay") * remainDays;
+  const W = num0("workPt"), S = num0("soloPt");
+  const supply = bpSupply(remainDays, num0("playHours"), num0("bpNow"), num0("recoveryBp"));
+  const head = complete ? "" :
+    `<div class="card"><div class="headline">目標まで</div>
+     <div class="big">あと ${fmt(target - current)} pt（残り ${(((target - current) / target) * 100).toFixed(1)}%）</div>
+     <div class="note">達成率 ${((current / target) * 100).toFixed(1)}% ／ 配布チケット見込み ${fmt(D)} 枚 ／ 自然回復BP見込み ${fmt(supply.natural)} BP</div></div>`;
+
+  if(complete){
+    const cleared = Math.min(30, Math.max(0, num0("clearedDay")));
+    const bpSet = num0("bp123") * 3 + num0("bp4");
+    const baseSets = 30 - cleared, maxSets = Math.min(32, baseSets + 2 + cleared) - cleared;
+    const needBase = baseSets * bpSet, needMax = maxSets * bpSet;
+    const dia = nb => Math.max(0, nb - supply.total) * 2;
+    const pace = cleared > 0 ? current / cleared * 30 : null;
+    area.innerHTML = head + `<div class="card"><h2>ツアー完走プラン</h2>
+      <table>
+        <tr><td class="k">残りセット（通常）</td><td class="v">${baseSets} セット</td></tr>
+        <tr><td class="k">残りセット（やり直し込み最大）</td><td class="v">${maxSets} セット</td></tr>
+        <tr><td class="k">必要BP（通常／最大）</td><td class="v">${fmt(needBase)} ／ ${fmt(needMax)} BP</td></tr>
+        <tr><td class="k">ダイヤ（通常／最大）</td><td class="v">${fmt(dia(needBase))} ／ ${fmt(dia(needMax))} 個</td></tr>
+        <tr><td class="k">総プレイ時間（最大・1曲3.5分）</td><td class="v">${timeText(maxSets * 4 * 3.5)}</td></tr>
+        ${pace !== null ? `<tr><td class="k">今のペースでの最終予測pt</td><td class="v">${fmt(pace)} pt</td></tr>` : ""}
+      </table></div>`;
+    return;
+  }
+
+  // 単位（通常=1ライブ、ツアー=1セット）ごとの条件をそろえる
+  let units;
+  if(tour){
+    const bpSet = num0("bp123") * 3 + num0("bp4");
+    let setPt = num("setPt"), est = false;
+    if(setPt === null){
+      const meas = { 1: num("measBP1"), 3: num("measBP3"), 6: num("measBP6"), 10: num("measBP10") };
+      const lp = bpSet > 0 ? livePt(bpSet, meas) : null;
+      if(lp){ setPt = lp.pt; est = lp.est; }
+    }
+    if(!bpSet || setPt === null){ area.innerHTML = head + `<div class="card"><span class="err">ツアーのBP合計か、1セットのpt（実測）が分かりません。</span></div>`; return; }
+    units = [{ label: `ツアー 1セット（BP${bpSet}）`, bp: bpSet, pt: setPt, est }];
+  } else {
+    const meas = { 1: num("measBP1"), 3: num("measBP3"), 6: num("measBP6"), 10: num("measBP10") };
+    units = [1, 3, 6, 10].map(bp => {
+      const lp = livePt(bp, meas);
+      return lp ? { label: `BP${bp}`, bp, pt: lp.pt, est: lp.est } : null;
+    }).filter(Boolean);
+    if(!units.length){ area.innerHTML = head + `<div class="card"><span class="err">通常ライブの実測ptを少なくとも1つ入れてください。</span></div>`; return; }
+  }
+
+  const results = units.map(u => {
+    const per = u.bp * 10; // 1単位で増えるチケット
+    let n = 0, total = -Infinity, usable = 0, tt = 0;
+    while(n <= 200000){
+      tt = tickets + D + n * per;
+      usable = Math.floor(tt / 100) * 100;
+      total = current + n * u.pt + usable * E + W + S;
+      if(total >= target) break;
+      n++;
+    }
+    if(n > 200000) return null;
+    const needBp = n * u.bp;
+    const shortBp = Math.max(0, needBp - supply.total);
+    const evPlays = usable / 100;
+    return {
+      label: u.label, est: u.est, n,
+      liveTotal: n * u.pt, gainTickets: n * per, usable,
+      evPt: usable * E, leftover: tt - usable, total, margin: total - target,
+      needBp, diamonds: shortBp * 2,
+      timeText: timeText((n + evPlays) * 3.5)
+    };
+  }).filter(Boolean);
+
+  if(!results.length){ area.innerHTML = head + `<div class="card"><span class="err">到達できるプランが見つかりませんでした。</span></div>`; return; }
+  let best = 0;
+  results.forEach((r, i) => { if(r.diamonds < results[best].diamonds || (r.diamonds === results[best].diamonds && r.n < results[best].n)) best = i; });
+  results[best].best = true;
+  area.innerHTML = head + `<div class="card"><h2>周回プラン</h2>${results.map(r => planRow(r.label, r)).join("")}</div>`;
+}
+$("calcBtn").addEventListener("click", calculate);
+syncType();
+</script>
+</body>
+</html>
