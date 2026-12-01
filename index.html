@@ -453,9 +453,12 @@ function calculate(){
   }).filter(Boolean);
 
   if(!results.length){ area.innerHTML = head + `<div class="card"><span class="err">到達できるプランが見つかりませんでした。</span></div>`; return; }
-  let best = 0;
-  results.forEach((r, i) => { if(r.diamonds < results[best].diamonds || (r.diamonds === results[best].diamonds && r.n < results[best].n)) best = i; });
-  results[best].best = true;
+  const fitIdx = results.map((r, i) => r.fits ? i : -1).filter(i => i >= 0);
+  if(fitIdx.length){
+    let best = fitIdx[0];
+    fitIdx.forEach(i => { if(results[i].diamonds < results[best].diamonds || (results[i].diamonds === results[best].diamonds && results[i].n < results[best].n)) best = i; });
+    results[best].best = true;
+  }
   const availMin = num0("playHours") * remainDays * 60;
   const fitting = results.filter(r => r.fits);
   let verdict;
