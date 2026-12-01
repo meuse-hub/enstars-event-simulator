@@ -154,6 +154,17 @@
           </select>
         </div>
         <div class="field">
+          <label>FEVERゲージ</label>
+          <select id="feverSel">
+            <option value="110">パーフェクト（110%）</option>
+            <option value="105" selected>フルコン安定（105%）</option>
+            <option value="90">フルコン多め（90%）</option>
+            <option value="75">ふつう（75%）</option>
+            <option value="0">入れない（0%）</option>
+          </select>
+          <div class="help">4曲目のptにゲージ分が加算されます</div>
+        </div>
+        <div class="field">
           <label>クリア日数</label>
           <select id="clearedDay">
             <option value="0" selected>Day0（クリアなし）</option>
@@ -238,12 +249,12 @@
   <div id="resultArea" style="margin-top:16px;"></div>
 
   <div class="card note">
-    <h2 style="color:var(--ink);">注書き</h2>
+    <h2 style="color:var(--ink);">注意事項</h2>
     <p>楽曲チケットは、通常ライブで消費したBP×10枚が手に入ります。イベント楽曲では100枚単位で使える分だけを消費として数え、余りは「余るチケット」として表示します。</p>
-    <p>1回あたりptは（基本pt＋スコア×0.0002）×（1＋特効ボーナス）で自動計算します。新曲・シャッフルの基本ptはBP1あたり2,000ptです。イベント楽曲は（10,000＋スコア×0.0002）×（1＋特効）が100枚あたりのptになります（実測を入力した場合はそちらを優先）。ツアーのセットptは公演の基本pt（1〜3曲目2,500／4曲目2,250・BP1あたり）から計算し、FEVER分のポイントは含まない目安です。</p>
+    <p>1回あたりptは（基本pt＋スコア×0.0002）×（1＋特効ボーナス）で自動計算します。新曲・シャッフルの基本ptはBP1あたり2,000ptです。イベント楽曲は（10,000＋スコア×0.0002）×（1＋特効）が100枚あたりのptになります（実測を入力した場合はそちらを優先）。ツアーのセットptは公演の基本pt（1〜3曲目2,500／4曲目2,250・BP1あたり）から計算し、4曲目にはFEVERゲージ分（選択した前提の％）を加算します。実際のゲージはプレイ内容で変わるため目安です。</p>
     <p>お仕事は1回あたり250pt（ボーナス時275pt）から選び、回数はお仕事チケットが45分に1枚回復する前提で、残り日数×1日のプレイ可能時間から自動で見積もります。ソロライブは1日1回6,000pt固定で、残り日数分を自動で加算します。</p>
     <p>BPの自然回復は30分に1BPとして、残り日数×48BP（24時間回復）から最終日の終了時刻（22時）以降の4BPを引いて見積もります。上限で溢れる分は考慮していないため、ダイヤ数は目安です。不足BPは 自然回復 → 回復アイテム → ダイヤ（不足BP×2個）の順で補う前提です。</p>
-    <p>ツアー完走は30Day×4曲が基本ですが、途中で星が足りずセットをやり直す場合があるため、最大で+2セット（合計32セット目安）も併記します。</p>
+    <p>ツアー完走は30Day×4曲が基本ですが、途中で星が足りずセットをやり直す場合があるため、最大で+10セット（合計40セット目安）も併記します。</p>
   </div>
 
   <div class="card note">
@@ -371,6 +382,7 @@ function calculate(){
      <div class="big">あと ${fmt(target - current)} pt（残り ${(((target - current) / target) * 100).toFixed(1)}%）</div>
      <div class="note">達成率 ${((current / target) * 100).toFixed(1)}% ／ 配布チケット見込み ${fmt(D)} 枚 ／ 自然回復BP見込み ${fmt(supply.natural)} BP ／ お仕事見込み ${fmt(W)} pt ／ ソロライブ ${fmt(S)} pt</div></div>`;
 
+  const feverRate = num0("feverSel") / 100;
   const tourBpSet = () => {
     const base = num0("tourBp");
     const b4 = $("bp4sel").value === "" ? base : Number($("bp4sel").value);
@@ -387,7 +399,7 @@ function calculate(){
     const bpA = num0("tourBp");
     const bpB = $("bp4sel").value === "" ? bpA : Number($("bp4sel").value);
     const sb = (score || 0) * 0.0002;
-    const setPt = (1 + bonusRate) * (3 * bpA * (2500 + sb) + bpB * (2250 + sb));
+    const setPt = (1 + bonusRate) * (3 * bpA * (2500 + sb) + bpB * (2250 + sb) * (1 + feverRate));
     // 完走時の最終pt＝現在pt＋残りセット×セットpt＋お仕事（残り分）＋ソロライブ（残り分）
     const finalPt = current + baseSets * setPt + W + S;
     const availMin = num0("playHours") * remainDays * 60;
@@ -406,7 +418,7 @@ function calculate(){
         <tr><td class="k">必要BP（通常／最大）</td><td class="v">${fmt(needBase)} ／ ${fmt(needMax)} BP</td></tr>
         <tr><td class="k">完走時の最終予測pt</td><td class="v">${fmt(finalPt)} pt</td></tr>
       </table>
-      <p class="note">最終予測ptは 現在pt＋残りセット×セットpt＋お仕事＋ソロライブ で計算しています（FEVER分は含まない目安）。</p></div>`;
+      <p class="note">最終予測ptは 現在pt＋残りセット×セットpt＋お仕事＋ソロライブ で計算しています（セットptにはFEVERゲージ分を選択した前提で加算）。</p></div>`;
     return;
   }
 
@@ -418,7 +430,7 @@ function calculate(){
     const bpB = $("bp4sel").value === "" ? bpA : Number($("bp4sel").value);
     const sb = (score || 0) * 0.0002;
     // セットpt（自動計算・FEVER分は含まない目安）：1〜3曲目は基本2,500/BP、4曲目は2,250/BP
-    const setPt = (1 + bonusRate) * (3 * bpA * (2500 + sb) + bpB * (2250 + sb));
+    const setPt = (1 + bonusRate) * (3 * bpA * (2500 + sb) + bpB * (2250 + sb) * (1 + feverRate));
     units = [{ label: `ツアー 1セット（BP${bpSet}）`, bp: bpSet, pt: setPt, est: false }];
   } else {
     units = [1, 3, 6, 10].map(bp => ({ label: `BP${bp}`, bp, pt: livePt(bp, score || 0, bonusRate), est: false }));
