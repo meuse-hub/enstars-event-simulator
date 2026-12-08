@@ -82,6 +82,9 @@
         <label>目標</label>
         <select id="goalType">
           <option value="3500000" selected>1枚取り（350万pt）</option>
+          <option value="7500000">2凸（750万pt）</option>
+          <option value="11000000">3凸（1,100万pt）</option>
+          <option value="15000000">4凸（1,500万pt）</option>
           <option value="22000000">完凸（2,200万pt）</option>
           <option value="custom">自分で入力</option>
         </select>
@@ -112,7 +115,7 @@
           <option value="9">9日</option>
           <option value="10">10日</option>
         </select>
-        <div class="help">イベント初日なら8日（9日間開催の場合）</div>
+        <div class="help">イベント初日なら9日、最終日は1日を選択（9日間開催の場合）</div>
       </div>
       <div class="field">
         <label>チケット配布（1日あたり枚数）</label>
@@ -290,7 +293,7 @@ $("goalType").addEventListener("change", () => {
 });
 $("targetPt").addEventListener("input", () => {
   const v = $("targetPt").value;
-  $("goalType").value = (v === "3500000" || v === "22000000") ? v : "custom";
+  $("goalType").value = ["3500000", "7500000", "11000000", "15000000", "22000000"].includes(v) ? v : "custom";
 });
 
 $("presetBtn").addEventListener("click", () => {
@@ -320,7 +323,7 @@ function planRow(label, r){
   return `<div class="plan${r.best ? " best" : ""}"><h3>${label}${tag}</h3>
   <table>
     <tr><td class="k">必要ダイヤ数</td><td class="v dia">💎 ${fmt(r.diamonds)} 個</td></tr>
-    <tr><td class="k">残り必要回数</td><td class="v strong">あと ${fmt(r.n)} 回</td></tr>
+    <tr><td class="k">残り必要回数</td><td class="v strong">${r.countText ?? `あと ${fmt(r.n)} 回`}</td></tr>
     <tr><td class="k">総プレイ時間（1曲3.5分）</td><td class="v strong">${r.timeText}</td></tr>
     ${r.perDay ? `<tr><td class="k">1日あたり</td><td class="v strong">${r.perDay}</td></tr>` : ""}
     ${r.fits !== undefined ? `<tr><td class="k">判定</td><td class="v ${r.fits ? "ok" : "ng"}">${r.fits ? "時間内に収まる" : "時間オーバー"}</td></tr>` : ""}
@@ -372,7 +375,7 @@ function calculate(){
   const recoveryBp = Math.floor(num0("megaCount")) * 10 + Math.floor(num0("whistleCount")) * 1;
   const supply = bpSupply(remainDays, num0("playHours"), Math.floor(num0("bpNow")), recoveryBp);
   const goalLabel = !tour && $("goalType").value !== "custom"
-    ? `（${$("goalType").value === "22000000" ? "完凸" : "1枚取り"}）` : "";
+    ? `（${{ "3500000": "1枚取り", "7500000": "2凸", "11000000": "3凸", "15000000": "4凸", "22000000": "完凸" }[$("goalType").value] || ""}）` : "";
   const achieved = !complete && current >= target;
   const head = complete ? "" : achieved ?
     `<div class="card verdict-ok"><div class="headline">目標${goalLabel}</div>
@@ -447,20 +450,44 @@ function calculate(){
       n++;
     }
     if(n > 200000) return null;
-    const needBp = n * u.bp;
+    let needBp = n * u.bp;
+    let liveTotal = n * u.pt;
+    let sets = n, songs = 0;
+    if(tour && n > 0){
+      // 最後のセットは曲単位で数える：目標に届いた曲で止める（4曲目はFEVER込みで判定）
+      const bpA2 = num0("tourBp");
+      const bpB2 = $("bp4sel").value === "" ? bpA2 : Number($("bp4sel").value);
+      const sb2 = (score || 0) * 0.0002;
+      const songPt = [bpA2, bpA2, bpA2].map(b => (1 + bonusRate) * b * (2500 + sb2));
+      songPt.push((1 + bonusRate) * bpB2 * (2250 + sb2) * (1 + feverRate));
+      const songBp = [bpA2, bpA2, bpA2, bpB2];
+      for(let k = 1; k <= 4; k++){
+        let bpK = (n - 1) * u.bp, ptK = (n - 1) * u.pt;
+        for(let i = 0; i < k; i++){ bpK += songBp[i]; ptK += songPt[i]; }
+        const ttK = tickets + D + bpK * 10;
+        const usK = Math.floor(ttK / 100) * 100;
+        const totK = current + ptK + usK * E + W + S;
+        if(totK >= target){
+          sets = n - 1; songs = k; needBp = bpK; liveTotal = ptK;
+          tt = ttK; usable = usK; total = totK;
+          break;
+        }
+      }
+    }
     const shortBp = Math.max(0, needBp - supply.total);
     const evPlays = usable / 100;
-    const reqMin = (n + evPlays) * 3.5;
+    const reqMin = (tour ? (sets * 4 + songs + evPlays) : (n + evPlays)) * 3.5;
     const availMin = num0("playHours") * remainDays * 60;
     return {
       label: u.label, est: u.est, n,
-      liveTotal: n * u.pt, gainTickets: n * per, usable,
+      countText: tour ? (songs > 0 ? `あと ${fmt(sets)}セット＋${fmt(songs)}曲` : `あと ${fmt(sets)} セット`) : null,
+      liveTotal, gainTickets: needBp * 10, usable,
       evPt: usable * E, leftover: tt - usable, total, margin: total - target,
       needBp, diamonds: shortBp * 2,
       timeText: timeText(reqMin), reqMin,
       fits: reqMin <= availMin,
       perDay: tour
-        ? `約 ${(n / remainDays).toFixed(1)} セット`
+        ? `約 ${((sets * 4 + songs) / 4 / remainDays).toFixed(1)} セット`
         : `ライブ約 ${(n / remainDays).toFixed(1)} 回 ＋ イベント楽曲約 ${(evPlays / remainDays).toFixed(1)} 回`
     };
   }).filter(Boolean);
