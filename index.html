@@ -14,7 +14,20 @@
     :root{ --bg:#171512; --card:#221f1b; --ink:#f0ead9; --muted:#a89e8a; --line:#3a352c; --accent:#ff8a3d; --accent-ink:#241a10; --good:#5fce8f; --warn:#e3b93e; }
   }
   *{ box-sizing:border-box; }
-  body{ margin:0; background:var(--bg); color:var(--ink); font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,sans-serif; font-size:16px; line-height:1.55; }
+  body{ margin:0; color:var(--ink); font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,sans-serif; font-size:16px; line-height:1.55;
+    background-color:var(--bg);
+    background-image:
+      radial-gradient(circle at 12% 18%, rgba(232,89,12,.28) 0 2px, transparent 3px),
+      radial-gradient(circle at 82% 12%, rgba(184,134,11,.30) 0 2px, transparent 3px),
+      radial-gradient(circle at 68% 42%, rgba(232,89,12,.22) 0 1.5px, transparent 2.5px),
+      radial-gradient(circle at 24% 64%, rgba(184,134,11,.26) 0 2px, transparent 3px),
+      radial-gradient(circle at 90% 78%, rgba(232,89,12,.24) 0 1.5px, transparent 2.5px),
+      repeating-linear-gradient(0deg, rgba(139,94,60,.10) 0 28px, rgba(255,255,255,.28) 28px 34px, rgba(139,94,60,.06) 34px 62px),
+      repeating-linear-gradient(90deg, rgba(139,94,60,.10) 0 28px, rgba(255,255,255,.28) 28px 34px, rgba(139,94,60,.06) 34px 62px);
+    background-size:220px 220px,260px 260px,200px 200px,240px 240px,210px 210px,62px 62px,62px 62px;
+  }
+  h1::before{ content:"★ "; color:var(--accent); }
+  .card{ box-shadow:0 2px 10px rgba(101,67,33,.10); }
   .wrap{ max-width:640px; margin:0 auto; padding:16px 14px 48px; }
   h1{ font-size:21px; margin:6px 0 2px; }
   .sub{ color:var(--muted); font-size:13px; margin-bottom:14px; }
@@ -45,9 +58,9 @@
   .note{ font-size:12.5px; color:var(--muted); }
   .dia{ font-weight:800; font-size:17px; }
   .strong{ font-weight:700; }
-  .verdict-ok{ border:2px solid #38b6e3; background:rgba(56,182,227,.10); }
+  .verdict-ok{ border:2px solid #38b6e3; background:#e8f6fc; }
   .verdict-ok .headline{ color:#1f9bd8; font-weight:800; font-size:17px; }
-  .verdict-ng{ border:2px solid #e5484d; background:rgba(229,72,77,.10); }
+  .verdict-ng{ border:2px solid #e5484d; background:#fdecec; }
   .verdict-ng .headline{ color:#e5484d; font-weight:800; font-size:17px; }
   .ok{ color:#1f9bd8; font-weight:700; }
   .ng{ color:#e5484d; font-weight:700; }
